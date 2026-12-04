@@ -95,7 +95,7 @@ sequenceDiagram
     Note over E,SF: Before sign-in: Entra ID SCIM has created Niamh's Salesforce user<br/>Federation ID = niamh.jones@danotechinc.onmicrosoft.com
     B->>SF: Open My Domain, choose "Entra ID"
     SF->>B: SAML AuthnRequest (redirect)
-    B->>E: AuthnRequest; sign in (passkey, Conditional Access)
+    B->>E: AuthnRequest, sign in (passkey, Conditional Access)
     E->>E: Niamh assigned to "Salesforce - SSO"? (assignment required)
     E->>B: Signed SAML Response (NameID = UPN)
     B->>SF: POST to Assertion Consumer Service
@@ -186,8 +186,8 @@ sequenceDiagram
     E->>E: Admin granted Claims.Read.All?
     E->>J: Access token: aud = Expenses, roles = [Claims.Read.All], no scp
     J->>A: GET /api/v1/claims?status=Paid, Bearer token
-    A->>A: Verify signature (Entra ID keys), issuer, audience, expiry;<br/>app-only + Claims.Read.All?
-    A->>J: Paid claims (JSON); access written to the audit log
+    A->>A: Verify signature (Entra ID keys), issuer, audience, expiry,<br/>app-only + Claims.Read.All?
+    A->>J: Paid claims (JSON), access written to the audit log
 ```
 
 The API's token validation was tested against ten cases before deployment: valid daemon and auditor tokens accepted; missing role, wrong audience, wrong issuer, expired and forged-signature tokens rejected, every decision written to the audit log. The client authenticates with a **certificate**, never a secret. Delegated access (`Claims.Read` for an auditor through another app) is already accepted by the API; Phase 11 uses it with on-behalf-of.
