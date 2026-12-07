@@ -82,6 +82,14 @@ All secrets created in this phase (client secrets, `.env` files, the certificate
 1. Salesforce: **Setup → Company Information → User Licenses**. Note how many *Salesforce* licences are free; the pilot needs two.
 2. Entra: **Salesforce - SSO → Provisioning → Get started → Provisioning Mode: Automatic**.
 3. **Admin Credentials:** enter what the page asks for: either **Authorize** and sign in as your Salesforce admin, or your admin username, password and **security token** (Salesforce: your avatar → **Settings → Reset My Security Token**; it's emailed). **Test Connection → Save**.
+
+Note: You may be required to enable **Use Any API Auth** permissions. See steps to do that below:
+- Setup → Quick Find: Permission Sets → New.
+- Label: Entra Provisioning API (the API name fills in automatically). Leave License as --None-- → Save.
+- On the new permission set, click System Permissions → Edit.
+- Tick Use Any API Auth (use Ctrl+F to find it in the long list). If Salesforce asks to enable related permissions, accept. Then Save.
+- Click Manage Assignments → Add Assignment → tick your admin user → Next → Assign.
+
 4. **Mappings → Provision Microsoft Entra ID Users**: check **userPrincipalName → FederationIdentifier** and **appRoleAssignments → ProfileName** are present.
 5. **Settings → Scope:** *Sync only assigned users and groups*. **Provisioning Status: On → Save**.
 6. After a few minutes the app's roles are imported from Salesforce's profiles. **Users and groups → Add user/group** → `GRP-ASG-APP-Salesforce-Pilot` → role **Standard User** → **Assign**.
