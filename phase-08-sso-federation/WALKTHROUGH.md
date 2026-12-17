@@ -145,6 +145,15 @@ Don't tick *Require SAML SSO* until Step 8 works; enforcing too early can lock m
 ---
 
 # Part D: WordPress (OIDC + just-in-time admin)
+** To install Docker: **
+```powershell
+wsl --install
+winget install Docker.DockerDesktop
+docker version  #check if it works
+docker compose version  
+docker context ls
+docker context use desktop-linux
+docker version
 
 ## Step 9: Run WordPress
 
@@ -174,7 +183,8 @@ Then **Settings → Permalinks → Post name → Save** (the OIDC plugin's redir
 
 3. **API permissions:** add Microsoft Graph delegated `openid`, `profile`, `email` → **Grant admin consent**.
 4. **Certificates & secrets:** new client secret, **30 days**; copy the value.
-5. **Enterprise apps → app-danotech-wordpress → Properties:** assignment required **Yes**; owners Ngozi Balogun and Diego Ramírez. **Users and groups:** assign `GRP-DYN-JOB-MKT-WEB` → **WordPress editor** (your first assignment), then let the script do the rest:
+5. **Token configuration → Add optional claim → ID → tick email and preferred_username → Add (accept the Graph permission prompt if it appears).** 
+6. **Enterprise apps → app-danotech-wordpress → Properties:** assignment required **Yes**; owners Ngozi Balogun and Diego Ramírez. **Users and groups:** assign `GRP-DYN-JOB-MKT-WEB` → **WordPress editor** (your first assignment), then let the script do the rest:
 
 ```powershell
 cd ..\scripts\powershell
@@ -193,11 +203,13 @@ WordPress → **Settings → OpenID Connect Client**:
 | Client ID / Client Secret Key | From Step 10 | |
 | OpenID Scope | `openid email profile` | |
 | Login Endpoint URL | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/authorize` | |
-| **Userinfo Endpoint URL** | **leave empty** | The plugin then reads identity from the ID token, which carries `preferred_username` and `roles`; Microsoft's userinfo endpoint carries neither |
+| **Userinfo Endpoint URL** | **leave empty** | The plugin then reads identity from the ID token, which carries `preferred_username` and `email`; Microsoft's userinfo endpoint carries neither |
+| JWKS URI | `https://login.microsoftonline.com/<tenant-id>/discovery/v2.0/keys` | |
+| Issuer | `https://login.microsoftonline.com/<tenant-id>/v2.0` | | 
 | Token Validation Endpoint URL | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token` | |
 | End Session Endpoint URL | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/logout` | |
 | Identity Key / Nickname Key | `preferred_username` | The UPN: stable and unique |
-| Email Formatting | `{preferred_username}` | Not every user has a mail attribute |
+| Email Formatting | `{email}` | |
 | Display Name Formatting | `{name}` | |
 | Create user if does not exist | ✔ | Accounts appear on first sign-in |
 | Alternate Redirect URI | ✔ | Matches the redirect URI in Step 10 |
