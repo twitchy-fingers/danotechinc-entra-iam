@@ -145,26 +145,64 @@ Don't tick *Require SAML SSO* until Step 8 works; enforcing too early can lock m
 ---
 
 # Part D: WordPress (OIDC + just-in-time admin)
-** To install Docker: **
-```powershell
-wsl --install
-winget install Docker.DockerDesktop
-docker version  #check if it works
-docker compose version  
-docker context ls
-docker context use desktop-linux
-docker version
+## Prerequisite: install Docker Desktop
+
+WordPress and its database run as containers, so Docker Desktop must be installed and running.
+
+1. Install WSL 2 (PowerShell **as administrator**):
+
+   ```powershell
+   wsl --install
+   ```
+
+2. Install Docker Desktop:
+
+   ```powershell
+   winget install Docker.DockerDesktop
+   ```
+
+   No `winget`? Download the installer from <https://www.docker.com/products/docker-desktop/> instead, and keep **Use WSL 2** ticked.
+
+3. **Restart** the computer, start **Docker Desktop**, and wait until it shows **Engine running**.
+
+4. In a new PowerShell window, check the engine responds:
+
+   ```powershell
+   docker version            # must show both a Client and a Server section
+   docker compose version
+   ```
+
+   If `docker version` shows only the Client section (`failed to connect to the docker API`), point the CLI at Docker Desktop:
+
+   ```powershell
+   docker context ls
+   docker context use desktop-linux
+   docker version
+   ```
 
 ## Step 9: Run WordPress
+
+Secrets live in `$HOME\danotech-secrets`, outside the repository, so they can never be committed.
 
 ```powershell
 cd ..\..\wordpress
 New-Item -ItemType Directory "$HOME\danotech-secrets" -Force | Out-Null
-Copy-Item .env.example "$HOME\danotech-secrets\wordpress.env"
-"WP_DB_PASSWORD=$([Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(20)))" |
-    Set-Content "$HOME\danotech-secrets\wordpress.env"
-docker compose --env-file "$HOME\danotech-secrets\wordpress.env" up -d
+
+# Start from the template, then fill in a random database password
+$envFile = "$HOME\danotech-secrets\wordpress.env"
+Copy-Item .env.example $envFile
+$pw = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(20))
+(Get-Content $envFile) -replace '^WP_DB_PASSWORD=.*', "WP_DB_PASSWORD=$pw" | Set-Content $envFile
+
+docker compose --env-file $envFile up -d
 ```
+
+> **Every** `docker compose` command needs `--env-file`, not only `up`. Without it, Compose fails with
+> `required variable WP_DB_PASSWORD is missing a value`. To set it once per PowerShell window:
+>
+> ```powershell
+> $env:COMPOSE_ENV_FILES = "$HOME\danotech-secrets\wordpress.env"
+> ```
 
 Open <http://localhost:8081> and complete the installer. The admin you create here (call it `wp-breakglass`, long random password) is WordPress's **break-glass**: store it like Phase 01's credentials and never use it day to day.
 
@@ -228,7 +266,12 @@ WordPress → **Settings → OpenID Connect Client**:
 2. Private window → <http://localhost:8081/wp-login.php> → **Login with OpenID Connect** → sign in as **Ngozi Balogun** (daily account). **Users** in WordPress shows her as **Editor**: she's in `GRP-DYN-JOB-MKT-WEB`.
 3. As **`adm.ngozi.balogun`**: **PIM → My roles → Groups → GRP-ROLE-PIM-WP-ADMIN → Activate** (Phase 06 Step 12), 1 hour.
 4. New private window → WordPress → sign in as `adm.ngozi.balogun`. **Expected:** **Administrator**. The container log shows the mapping: `docker compose logs wordpress | Select-String danotech-entra-roles`.
-5. **Deactivate** the PIM membership, sign out, sign in again as `adm.ngozi.balogun`. **Expected:** **Subscriber**. Admin rights ended without anyone touching WordPress.
+5. In WordPress, **sign out** (top right → **Log out**). The log shows `adm.ngozi.balogun: administrator -> subscriber (signed out)`: an Entra-managed account keeps no WordPress role between sign-ins.
+6. **Deactivate** the PIM membership (**PIM → My roles → Groups → Active assignments → Deactivate**).
+7. New private window → WordPress → sign in as `adm.ngozi.balogun`. **Expected: Entra ID refuses the sign-in** with *AADSTS50105: … not assigned to a role for the application*. That's the control working: assignment is required, and her admin account is assigned **only** through the PIM group, so without an active elevation it can't reach WordPress at all. **Sign-in logs** → filter `adm.ngozi.balogun` → failure 50105; [`kql/assignment-refusals.kql`](kql/assignment-refusals.kql) shows the same.
+8. **WordPress → Users** (as Ngozi's daily account, or the local break-glass admin): `adm.ngozi.balogun` is **Subscriber**. Admin rights ended without anyone touching WordPress.
+
+**If she doesn't sign out** (closes the browser instead), her WordPress session cookie stays valid until it expires (2 days by default, 14 with *Remember me*), even though Entra ID would refuse a new sign-in. Two production fixes: shorten WordPress's session lifetime for administrators, and have admins sign out as the last step of every elevated task. The PIM activation length (1 hour) limits new sign-ins, not existing WordPress sessions.
 
 ---
 
@@ -312,6 +355,7 @@ Okta Admin Console → **Security → Identity Providers → Add identity provid
 | Name | `DanotechInc Entra ID` |
 | Client ID / Secret | From Step 17 |
 | Scopes | `openid profile email` |
+| Proof Key for Code Exchange (PKCE) | Enable |
 | Issuer | `https://login.microsoftonline.com/<tenant-id>/v2.0` |
 | Authorization endpoint | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/authorize` |
 | Token endpoint | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token` |
