@@ -1,0 +1,13 @@
+// PB-05: consent phishing. User consent is disabled (Phase 01), so every grant should be
+// an admin consent through the request workflow. Anything else, or a grant of broad
+// permissions, is investigated.
+AuditLogs
+| where TimeGenerated > ago(30d)
+| where OperationName in ("Consent to application", "Add delegated permission grant", "Add app role assignment to service principal")
+| extend Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+         App = tostring(TargetResources[0].displayName),
+         Props = tostring(TargetResources[0].modifiedProperties)
+| extend AdminConsent = Props has "IsAdminConsent" and Props has "True",
+         Broad = Props has_any ("Mail.Read", "Mail.ReadWrite", "Files.Read.All", "Files.ReadWrite.All", "offline_access", "Directory.ReadWrite.All", "full_access_as_app")
+| project TimeGenerated, OperationName, Actor, App, AdminConsent, Broad, Result, CorrelationId
+| order by Broad desc, TimeGenerated desc

@@ -1,0 +1,15 @@
+// PB-06: any risk, or any unusual sign-in, on an admin or break-glass account.
+// Admin accounts only sign in to admin portals, with a passkey, from operating countries
+// (CA100-CA103). Anything else here is a P1.
+let breakGlass = dynamic([]);   // paste the two break-glass UPNs (they're random; see Phase 01 credentials record)
+SigninLogs
+| where TimeGenerated > ago(7d)
+| where UserPrincipalName startswith "adm." or UserPrincipalName in~ (breakGlass)
+| extend Country = tostring(LocationDetails.countryOrRegion),
+         Method = tostring(parse_json(AuthenticationDetails)[0].authenticationMethod)
+| where RiskLevelDuringSignIn in ("low", "medium", "high")
+     or Country !in ("US", "GB", "NG", "GH", "MX")
+     or (ResultType == "0" and Method !in ("Passkey (device-bound)", "FIDO2 security key", "Windows Hello for Business", "Passkey (Microsoft Authenticator)"))
+     or UserPrincipalName in~ (breakGlass)
+| project TimeGenerated, UserPrincipalName, AppDisplayName, Country, IPAddress, Method, RiskLevelDuringSignIn, ResultType, ResultDescription
+| order by TimeGenerated desc
