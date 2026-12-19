@@ -1,0 +1,202 @@
+{
+  "notes": "Which evidence proves each access control policy statement (phase-03-rbac-design/access-control-policy.md). Patterns are globs relative to the repository root; '*' stands for the YYYYMMDD date stamp. A control is Evidenced when every required pattern matches at least one file. build_evidence_index.py reads this file; Phase 17 maps the same controls to SOC 2, ISO 27001 and NIST CSF.",
+  "staleAfterDays": 45,
+  "controls": [
+    {
+      "id": "AC-01",
+      "title": "Access is role-based",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-05-groups-app-roles/evidence/*-group-membership-test.csv",
+        "phase-05-groups-app-roles/evidence/*-app-role-assignments.csv"
+      ],
+      "supporting": [
+        "phase-03-rbac-design/evidence/*-access-model-simulation.md"
+      ]
+    },
+    {
+      "id": "AC-02",
+      "title": "Roles are driven by HR data",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-02-identity-data-model/evidence/*-hr-feed-validation.md",
+        "phase-04-jml-lifecycle/evidence/*-provisioning-reconciliation.json"
+      ],
+      "supporting": [
+        "phase-05-groups-app-roles/evidence/*-groups.csv"
+      ]
+    },
+    {
+      "id": "AC-03",
+      "title": "Default deny",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-05-groups-app-roles/evidence/*-group-membership-test.csv"
+      ],
+      "supporting": [
+        "phase-03-rbac-design/evidence/*-access-model-simulation.md"
+      ]
+    },
+    {
+      "id": "AC-04",
+      "title": "Additional access is requested and approved",
+      "owner": "Resource owners",
+      "required": [
+        "phase-12-entitlement-management/evidence/*-access-requests.csv",
+        "phase-12-entitlement-management/evidence/*-access-approvals.csv"
+      ],
+      "supporting": [
+        "phase-12-entitlement-management/evidence/*-access-assignments.csv"
+      ]
+    },
+    {
+      "id": "AC-05",
+      "title": "No access before start or after end",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-04-jml-lifecycle/evidence/*-jml-workflow-results.csv",
+        "phase-04-jml-lifecycle/evidence/*-lifecycle-workflows.json"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AC-06",
+      "title": "Contractors and interns never get High or Privileged access automatically",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-12-entitlement-management/evidence/*-entitlement-test.csv",
+        "phase-06-privileged-access/evidence/*-privileged-access-test.csv"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AC-07",
+      "title": "Contractors and interns may not hold administrator roles",
+      "owner": "Oliver Hughes",
+      "required": [
+        "phase-06-privileged-access/evidence/*-privileged-access-test.csv"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AC-08",
+      "title": "Fixed-term access ends with the contract",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-04-jml-lifecycle/evidence/*-jml-workflow-results.csv"
+      ],
+      "supporting": [
+        "phase-04-jml-lifecycle/hr-changes/hr-changes.csv"
+      ]
+    },
+    {
+      "id": "AC-09",
+      "title": "Privileged access is just-in-time",
+      "owner": "Oliver Hughes",
+      "required": [
+        "phase-06-privileged-access/evidence/*-eligible-assignments.csv",
+        "phase-06-privileged-access/evidence/*-pim-role-settings.csv",
+        "phase-06-privileged-access/evidence/*-role-activations.csv"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AC-10",
+      "title": "Separate administrator accounts",
+      "owner": "Oliver Hughes",
+      "required": [
+        "phase-06-privileged-access/evidence/*-privileged-access-test.csv"
+      ],
+      "supporting": [
+        "phase-07-zero-trust-conditional-access/evidence/*-ca-policies.json"
+      ]
+    },
+    {
+      "id": "AC-11",
+      "title": "SoD conflicts are prohibited",
+      "owner": "Oliver Hughes",
+      "required": [
+        "phase-03-rbac-design/evidence/*-access-model-simulation.md",
+        "phase-12-entitlement-management/evidence/*-entitlement-test.csv"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AC-12",
+      "title": "Exceptions are rare, approved and time-limited",
+      "owner": "Oliver Hughes",
+      "required": [
+        "phase-03-rbac-design/model/sod-exceptions.csv"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AC-13",
+      "title": "Conflicts are checked before access is granted",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-03-rbac-design/evidence/*-access-model-simulation.md",
+        "phase-12-entitlement-management/evidence/*-entitlement-test.csv"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AC-14",
+      "title": "Every role and entitlement has a named owner",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-13-access-reviews/evidence/*-nhi-attestation-completed.csv"
+      ],
+      "supporting": [
+        "phase-03-rbac-design/model/roles.csv",
+        "phase-03-rbac-design/model/entitlements.csv"
+      ]
+    },
+    {
+      "id": "AC-15",
+      "title": "Access is reviewed",
+      "owner": "Nana Agyeman",
+      "required": [
+        "phase-13-access-reviews/evidence/*-access-review-decisions.csv",
+        "phase-13-access-reviews/evidence/*-access-review-definitions.json",
+        "phase-13-access-reviews/evidence/*-access-review-test.csv"
+      ],
+      "supporting": [
+        "phase-13-access-reviews/evidence/*-access-review-progress.csv"
+      ]
+    },
+    {
+      "id": "AC-16",
+      "title": "The role model is controlled by change management",
+      "owner": "Adaeze Nwosu",
+      "required": [
+        "phase-03-rbac-design/evidence/*-access-model-simulation.md"
+      ],
+      "supporting": []
+    },
+    {
+      "id": "AU-01",
+      "title": "Strong authentication and Conditional Access are enforced",
+      "owner": "Oliver Hughes",
+      "required": [
+        "phase-07-zero-trust-conditional-access/evidence/*-ca-policies.json",
+        "phase-07-zero-trust-conditional-access/evidence/*-auth-methods-adoption.csv"
+      ],
+      "supporting": [
+        "phase-07-zero-trust-conditional-access/evidence/rollout-log.csv"
+      ]
+    },
+    {
+      "id": "AU-02",
+      "title": "Applications use central SSO and provisioning",
+      "owner": "Kofi Owusu",
+      "required": [
+        "phase-08-sso-federation/evidence/*-federated-apps-test.csv",
+        "phase-08-sso-federation/evidence/*-federated-signins.csv"
+      ],
+      "supporting": [
+        "phase-08-sso-federation/evidence/*-outbound-provisioning.csv"
+      ]
+    }
+  ]
+}

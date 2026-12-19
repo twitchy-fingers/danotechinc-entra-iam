@@ -1,0 +1,245 @@
+{
+  "notes": "Phase 13 design. Policy AC-15: privileged roles, guests and High-sensitivity access are reviewed quarterly, other access annually. Lab campaigns are one-time and short (2-3 days) so they finish inside the licence window (ADR-0011); productionRecurrence records the real cadence. Reviews built in the portal are verified by 01-New-AccessReviews.ps1, not created.",
+  "lab": {
+    "startDate": "2026-12-14",
+    "timeZone": "UTC"
+  },
+  "reviews": [
+    {
+      "key": "AR-01",
+      "displayName": "AR-01 Privileged directory roles (PIM)",
+      "builtIn": "portal",
+      "scopeType": "directoryRoles",
+      "roles": [
+        "Global Administrator",
+        "Privileged Role Administrator",
+        "User Administrator",
+        "Conditional Access Administrator",
+        "Application Administrator",
+        "Identity Governance Administrator",
+        "Security Operator",
+        "Helpdesk Administrator"
+      ],
+      "assignmentTypes": "eligibleAndActive",
+      "reviewers": {
+        "type": "users",
+        "users": [
+          "oliver.hughes@danotechinc.onmicrosoft.com"
+        ]
+      },
+      "fallbackReviewers": [],
+      "durationDays": 3,
+      "defaultDecision": "None",
+      "autoApply": true,
+      "recommendations": true,
+      "justificationRequired": true,
+      "productionRecurrence": "quarterly",
+      "why": "T0/T1/T2 eligibility is the highest-impact access in the tenant. The CISO reviews it. Non-response changes nothing (removing a T0 eligibility by timeout could lock the tenant), but an unreviewed assignment is a finding in 05-Test-AccessReviews.ps1."
+    },
+    {
+      "key": "AR-02",
+      "displayName": "AR-02 Just-in-time app admin groups (PIM for Groups)",
+      "builtIn": "portal",
+      "scopeType": "groups",
+      "groups": [
+        "GRP-ROLE-PIM-SF-ADMIN",
+        "GRP-ROLE-PIM-GH-OWNER",
+        "GRP-ROLE-PIM-WP-ADMIN",
+        "GRP-ROLE-PIM-ATL-ADMIN",
+        "GRP-ROLE-PIM-KC-ADMIN"
+      ],
+      "assignmentTypes": "eligibleAndActive",
+      "reviewers": {
+        "type": "groupOwners"
+      },
+      "fallbackReviewers": [
+        "adaeze.nwosu@danotechinc.onmicrosoft.com"
+      ],
+      "durationDays": 2,
+      "defaultDecision": "Recommendation",
+      "autoApply": true,
+      "recommendations": true,
+      "justificationRequired": true,
+      "productionRecurrence": "quarterly",
+      "why": "Application admin rights (Phase 06 PIM groups). The application owner knows who still administers their app."
+    },
+    {
+      "key": "AR-03",
+      "displayName": "AR-03 Requested access: {package}",
+      "builtIn": "script",
+      "scopeType": "accessPackages",
+      "packages": [
+        "Expense audit access",
+        "Finance Confluence space (non-Finance staff)",
+        "GitHub repository admin (8 hours)",
+        "Production read access (1 day)",
+        "Salesforce read-only reporting"
+      ],
+      "reviewers": {
+        "type": "manager"
+      },
+      "fallbackReviewers": "packageApprover",
+      "durationDays": 2,
+      "defaultDecision": "Deny",
+      "autoApply": true,
+      "recommendations": true,
+      "justificationRequired": true,
+      "productionRecurrence": "quarterly",
+      "why": "Requested access already expires; the review catches access no longer needed before it expires. The CURRENT manager reviews, so a mover's old access is judged by the person who knows their new job. Non-response removes access: if nobody will vouch for it, it goes."
+    },
+    {
+      "key": "AR-04",
+      "displayName": "AR-04 Partner guests: Kestrel Logistics",
+      "builtIn": "script",
+      "scopeType": "accessPackages",
+      "packages": [
+        "Kestrel Logistics: partner portal"
+      ],
+      "reviewers": {
+        "type": "users",
+        "users": [
+          "lucia.herrera@danotechinc.onmicrosoft.com"
+        ]
+      },
+      "fallbackReviewers": [],
+      "durationDays": 2,
+      "defaultDecision": "Deny",
+      "autoApply": true,
+      "recommendations": true,
+      "justificationRequired": true,
+      "productionRecurrence": "quarterly",
+      "why": "Guests are reviewed quarterly (AC-15). A denied guest loses the package; the external user lifecycle (Phase 12) then blocks and deletes the account."
+    },
+    {
+      "key": "AR-05",
+      "displayName": "AR-05 SaaS pilot access (manager review)",
+      "builtIn": "portal",
+      "scopeType": "groups",
+      "groups": [
+        "GRP-ASG-APP-Salesforce-Pilot",
+        "GRP-ASG-APP-GitHub-Pilot",
+        "GRP-ASG-APP-Okta-Kestrel-Pilot"
+      ],
+      "assignmentTypes": "active",
+      "reviewers": {
+        "type": "manager"
+      },
+      "fallbackReviewers": [
+        "adaeze.nwosu@danotechinc.onmicrosoft.com"
+      ],
+      "durationDays": 2,
+      "defaultDecision": "Recommendation",
+      "autoApply": true,
+      "recommendations": true,
+      "justificationRequired": true,
+      "productionRecurrence": "annually",
+      "why": "Hand-assigned groups don't follow HR changes, so a person's manager confirms each member still needs the app. Non-response takes Microsoft's recommendation: members who haven't signed in for 30 days are removed."
+    }
+  ],
+  "nhi": {
+    "key": "AR-06",
+    "displayName": "AR-06 Non-human identities (owner attestation)",
+    "why": "Access reviews of service principals need Workload ID Premium, which DanotechInc doesn't have. Owners attest instead: a script exports every app and identity with its owners, credentials and permissions; owners decide Keep, Reduce or Remove; a second script checks and applies.",
+    "credentialWarningDays": 30,
+    "apps": [
+      {
+        "displayName": "app-danotech-iam-automation",
+        "businessOwner": "adaeze.nwosu@danotechinc.onmicrosoft.com",
+        "technicalOwner": "kofi.owusu@danotechinc.onmicrosoft.com",
+        "phase": "01"
+      },
+      {
+        "displayName": "DanotechInc HR Inbound Provisioning",
+        "businessOwner": "adaeze.nwosu@danotechinc.onmicrosoft.com",
+        "technicalOwner": "kofi.owusu@danotechinc.onmicrosoft.com",
+        "phase": "04"
+      },
+      {
+        "displayName": "app-danotech-expenses",
+        "businessOwner": "rachel.okafor@danotechinc.onmicrosoft.com",
+        "technicalOwner": "kofi.owusu@danotechinc.onmicrosoft.com",
+        "phase": "05"
+      },
+      {
+        "displayName": "app-danotech-finance-export",
+        "businessOwner": "rachel.okafor@danotechinc.onmicrosoft.com",
+        "technicalOwner": "kofi.owusu@danotechinc.onmicrosoft.com",
+        "phase": "08"
+      },
+      {
+        "displayName": "Salesforce - SSO",
+        "businessOwner": "fernanda.castillo@danotechinc.onmicrosoft.com",
+        "technicalOwner": "diego.ramirez@danotechinc.onmicrosoft.com",
+        "phase": "08"
+      },
+      {
+        "displayName": "GitHub - SSO",
+        "businessOwner": "carlos.gutierrez@danotechinc.onmicrosoft.com",
+        "technicalOwner": "emily.carter@danotechinc.onmicrosoft.com",
+        "phase": "08"
+      },
+      {
+        "displayName": "app-danotech-wordpress",
+        "businessOwner": "ngozi.balogun@danotechinc.onmicrosoft.com",
+        "technicalOwner": "diego.ramirez@danotechinc.onmicrosoft.com",
+        "phase": "08"
+      },
+      {
+        "displayName": "app-danotech-keycloak-broker",
+        "businessOwner": "lucia.herrera@danotechinc.onmicrosoft.com",
+        "technicalOwner": "kofi.owusu@danotechinc.onmicrosoft.com",
+        "phase": "08"
+      },
+      {
+        "displayName": "app-danotech-okta-federation",
+        "businessOwner": "lucia.herrera@danotechinc.onmicrosoft.com",
+        "technicalOwner": "kofi.owusu@danotechinc.onmicrosoft.com",
+        "phase": "08"
+      }
+    ]
+  },
+  "expectedOutcomes": [
+    {
+      "review": "AR-01",
+      "principal": "adm.emily.carter@danotechinc.onmicrosoft.com",
+      "target": "Conditional Access Administrator",
+      "decision": "Deny",
+      "story": "Emily never activated it; CA changes are Adaeze's and Kofi's work. Least privilege."
+    },
+    {
+      "review": "AR-02",
+      "principal": "adm.diego.ramirez@danotechinc.onmicrosoft.com",
+      "target": "GRP-ROLE-PIM-ATL-ADMIN",
+      "decision": "Deny",
+      "story": "Atlassian is design-only in the lab; Yaw Darko removes the eligibility nobody can use."
+    },
+    {
+      "review": "AR-03",
+      "principal": "miguel.hernandez@danotechinc.onmicrosoft.com",
+      "target": "Salesforce read-only reporting",
+      "decision": "Deny",
+      "story": "Mover. His new manager, Kwame Asante, confirms the Sales Operations hand-over is finished."
+    },
+    {
+      "review": "AR-03",
+      "principal": "ananya.khan@danotechinc.onmicrosoft.com",
+      "target": "Expense audit access",
+      "decision": "Approve",
+      "story": "Vendor review still running; Jamal Washington approves."
+    },
+    {
+      "review": "AR-04",
+      "principal": "akua.frimpong@kestrel-logistics.example",
+      "target": "Kestrel Logistics: partner portal",
+      "decision": "Deny",
+      "story": "Lucía Herrera: the Q1 programme coordination is done. Guest blocked, then deleted a day later."
+    },
+    {
+      "review": "AR-05",
+      "principal": "femi.okonkwo@danotechinc.onmicrosoft.com",
+      "target": "GRP-ASG-APP-Okta-Kestrel-Pilot",
+      "decision": "Deny",
+      "story": "Nobody reviews him; the default takes the recommendation (no sign-in in 30 days) and removes him."
+    }
+  ]
+}
