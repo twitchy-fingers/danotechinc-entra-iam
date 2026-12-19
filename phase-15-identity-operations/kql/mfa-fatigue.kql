@@ -1,0 +1,20 @@
+// PB-02: MFA fatigue (push bombing). Bursts of MFA prompts the user didn't complete or
+// actively denied, and any user report of suspicious activity.
+//   500121  strong authentication failed (denied, or timed out)
+//   50074   strong authentication required (a prompt was sent)
+// Five or more in 15 minutes for one user is not a person who forgot their phone.
+SigninLogs
+| where TimeGenerated > ago(1d)
+| where ResultType in ("500121", "50074")
+| summarize Prompts = count(), Denied = countif(ResultType == "500121"),
+            IPs = make_set(IPAddress, 10), Countries = make_set(tostring(LocationDetails.countryOrRegion), 10),
+            Apps = make_set(AppDisplayName, 5), First = min(TimeGenerated), Last = max(TimeGenerated)
+          by UserPrincipalName, bin(TimeGenerated, 15m)
+| where Prompts >= 5
+| join kind=leftouter (
+    AADUserRiskEvents
+    | where TimeGenerated > ago(1d) and RiskEventType == "userReportedSuspiciousActivity"
+    | summarize ReportedAt = max(TimeGenerated) by UserPrincipalName
+  ) on UserPrincipalName
+| project First, Last, UserPrincipalName, Prompts, Denied, ReportedAt, IPs, Countries, Apps
+| order by Prompts desc

@@ -1,0 +1,20 @@
+// PB-01 / PB-03: everything about one risky user in one view: risk detections, sign-ins,
+// what Conditional Access did, and directory changes made BY them (persistence check).
+// Set the user and window, run in the identity workspace (log-danotech-identity-prd-eus).
+let who = "poppy.jones@danotechinc.onmicrosoft.com";
+let window = 7d;
+union
+  (AADUserRiskEvents
+   | where TimeGenerated > ago(window) and UserPrincipalName =~ who
+   | project TimeGenerated, Kind = "Risk detection", Detail = strcat(RiskEventType, " (", RiskLevel, ", ", DetectionTimingType, ")"),
+             IPAddress, Country = tostring(Location.countryOrRegion), Result = RiskState),
+  (SigninLogs
+   | where TimeGenerated > ago(window) and UserPrincipalName =~ who
+   | project TimeGenerated, Kind = "Sign-in", Detail = strcat(AppDisplayName, " · risk ", RiskLevelDuringSignIn, " · ", ClientAppUsed),
+             IPAddress, Country = tostring(LocationDetails.countryOrRegion),
+             Result = iff(ResultType == "0", "Success", strcat("Fail ", ResultType, " ", ResultDescription))),
+  (AuditLogs
+   | where TimeGenerated > ago(window) and tostring(InitiatedBy.user.userPrincipalName) =~ who
+   | project TimeGenerated, Kind = "Change made by user", Detail = strcat(OperationName, " → ", tostring(TargetResources[0].displayName)),
+             IPAddress = tostring(InitiatedBy.user.ipAddress), Country = "", Result = Result)
+| order by TimeGenerated asc

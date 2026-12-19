@@ -1,0 +1,202 @@
+{
+  "notes": "Phase 15 risk triage design. Priority rules are evaluated top to bottom; the first match wins. SLAs are production targets; in the lab, everything is handled the same day. Part A (ID Protection) runs inside the licence window (17-18 Dec 2026); Part B (KQL and Sentinel, after Phase 14) reuses this file.",
+  "team": {
+    "owner": "priya.sharma@danotechinc.onmicrosoft.com",
+    "triage": [
+      "damilola.okafor@danotechinc.onmicrosoft.com",
+      "jessica.johnson@danotechinc.onmicrosoft.com",
+      "musa.afolabi@danotechinc.onmicrosoft.com"
+    ],
+    "responders": [
+      {
+        "admin": "adm.priya.sharma@danotechinc.onmicrosoft.com",
+        "role": "Security Operator",
+        "can": [
+          "ConfirmCompromised",
+          "Dismiss",
+          "ConfirmSafe"
+        ]
+      },
+      {
+        "admin": "adm.ashley.johnson@danotechinc.onmicrosoft.com",
+        "role": "Security Operator",
+        "can": [
+          "ConfirmCompromised",
+          "Dismiss",
+          "ConfirmSafe"
+        ]
+      },
+      {
+        "admin": "adm.kofi.owusu@danotechinc.onmicrosoft.com",
+        "role": "User Administrator",
+        "can": [
+          "RevokeSessions",
+          "DisableAccount"
+        ]
+      },
+      {
+        "admin": "adm.grace.robinson@danotechinc.onmicrosoft.com",
+        "role": "Helpdesk Administrator (AU-Workforce)",
+        "can": [
+          "RevokeSessions"
+        ]
+      }
+    ],
+    "why": "Triage analysts read (Security Reader, standing, Phase 06). Musa Afolabi is a contractor: he triages and escalates but holds no admin role (AC-07). Changing a user's risk needs Security Operator; revoking sessions or disabling an account needs a user admin role. Every action is activated through PIM with the incident number as justification."
+  },
+  "vipUsers": [
+    "daniel.opara@danotechinc.onmicrosoft.com",
+    "kwame.asante@danotechinc.onmicrosoft.com",
+    "oliver.hughes@danotechinc.onmicrosoft.com",
+    "chukwuemeka.eze@danotechinc.onmicrosoft.com",
+    "sophie.bennett@danotechinc.onmicrosoft.com",
+    "rachel.okafor@danotechinc.onmicrosoft.com"
+  ],
+  "priorityRules": [
+    {
+      "priority": "P1",
+      "when": "adminAccount",
+      "description": "Any risk on an adm. account or break-glass",
+      "sla": "PT30M",
+      "playbook": "PB-06"
+    },
+    {
+      "priority": "P1",
+      "when": "confirmedCompromised",
+      "description": "Already confirmed compromised",
+      "sla": "PT30M",
+      "playbook": "PB-03"
+    },
+    {
+      "priority": "P1",
+      "when": "vip+high",
+      "description": "High risk on an executive or finance approver",
+      "sla": "PT1H",
+      "playbook": "PB-02"
+    },
+    {
+      "priority": "P2",
+      "when": "detection:userReportedSuspiciousActivity",
+      "description": "User reported an MFA prompt they didn't start",
+      "sla": "PT4H",
+      "playbook": "PB-02"
+    },
+    {
+      "priority": "P2",
+      "when": "detection:leakedCredentials",
+      "description": "Password found in a leak",
+      "sla": "PT4H",
+      "playbook": "PB-03"
+    },
+    {
+      "priority": "P2",
+      "when": "detection:anomalousToken|tokenIssuerAnomaly|attemptedPrtAccess",
+      "description": "Possible token theft",
+      "sla": "PT4H",
+      "playbook": "PB-04"
+    },
+    {
+      "priority": "P2",
+      "when": "guest+medium",
+      "description": "Partner guest at medium or high risk",
+      "sla": "PT4H",
+      "playbook": "PB-07"
+    },
+    {
+      "priority": "P2",
+      "when": "high",
+      "description": "High user risk",
+      "sla": "PT4H",
+      "playbook": "PB-03"
+    },
+    {
+      "priority": "P3",
+      "when": "medium",
+      "description": "Medium user risk",
+      "sla": "P1D",
+      "playbook": "PB-01"
+    },
+    {
+      "priority": "P4",
+      "when": "low",
+      "description": "Low risk; often remediated by the user through CA200/CA201",
+      "sla": "P7D",
+      "playbook": "PB-01"
+    }
+  ],
+  "kpis": [
+    {
+      "key": "risky-users-open",
+      "label": "Risky users open (at risk)",
+      "target": 0,
+      "direction": "down"
+    },
+    {
+      "key": "risky-users-open-p1p2",
+      "label": "Open P1/P2 risky users",
+      "target": 0,
+      "direction": "down"
+    },
+    {
+      "key": "detections-30d",
+      "label": "Risk detections (30 days)",
+      "target": null,
+      "direction": "info"
+    },
+    {
+      "key": "self-remediated-pct",
+      "label": "Risk remediated by the user (MFA / password change) %",
+      "target": 70,
+      "direction": "up"
+    },
+    {
+      "key": "mfa-capable-pct",
+      "label": "Enabled members MFA capable %",
+      "target": 95,
+      "direction": "up"
+    },
+    {
+      "key": "phishing-resistant-pct",
+      "label": "Enabled members with a passkey or Windows Hello %",
+      "target": 50,
+      "direction": "up"
+    },
+    {
+      "key": "admins-phishing-resistant-pct",
+      "label": "Admin accounts with a passkey %",
+      "target": 100,
+      "direction": "up"
+    },
+    {
+      "key": "standing-privileged",
+      "label": "Permanent active privileged role assignments (excl. break-glass)",
+      "target": 0,
+      "direction": "down"
+    },
+    {
+      "key": "pim-activations-30d",
+      "label": "PIM role activations (30 days)",
+      "target": null,
+      "direction": "info"
+    },
+    {
+      "key": "guests-enabled",
+      "label": "Enabled guests",
+      "target": null,
+      "direction": "info"
+    },
+    {
+      "key": "credentials-expiring-30d",
+      "label": "App credentials expiring within 30 days or expired",
+      "target": 0,
+      "direction": "down"
+    },
+    {
+      "key": "review-decisions-pct",
+      "label": "Access review items decided by a person %",
+      "target": 90,
+      "direction": "up"
+    }
+  ],
+  "breakGlassGroup": "GRP-CA-Exclude-BreakGlass"
+}
