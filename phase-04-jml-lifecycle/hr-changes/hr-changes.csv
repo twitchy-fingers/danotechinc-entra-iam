@@ -19,3 +19,4 @@ CHG-008,2026-11-16,DT01144,Valeria Morales,EmploymentStatus,Active,Joiner: start
 CHG-009,2026-11-16,DT01155,Danielle Brown,EndDate,2026-11-17,Intern: internship ends early by agreement
 CHG-010,2026-11-18,DT01155,Danielle Brown,EmploymentStatus,Terminated,Leaver: last day was 17 Nov
 CHG-011,2026-11-21,DT01157,María Castillo,EmploymentStatus,Terminated,Leaver: last day was 20 Nov
+CHNG-011b,2026-11-27,DT01043,Edem Tetteh,mploymentStatus,Terminated,Correction: end date 2026-11-27 passed but status not terminated (DQ-15)
