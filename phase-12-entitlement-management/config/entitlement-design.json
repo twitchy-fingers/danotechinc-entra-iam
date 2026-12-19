@@ -1,0 +1,80 @@
+{
+  "notes": "Phase 12 design. Requestable roles come from phase-03-rbac-design/model/roles.csv (layer Requestable); Kestrel guest access is new in this phase. Lab expiry values are short enough to show expiry inside the licence window but long enough that assignments still exist for the Phase 13 reviews (14-16 Dec). Production values are recorded next to them.",
+  "employeesGroup": {
+    "name": "GRP-DYN-ALL-Employees",
+    "builtIn": "portal",
+    "purpose": "Requestor scope for every internal package. Policy AC-06: requestable access is employee-only, so contractors and interns never see these packages.",
+    "ruleMustContain": ["user.accountEnabled -eq true", "user.companyName -eq \"DanotechInc\""],
+    "expectedMembersAsOf": { "2026-12-09": 179 }
+  },
+  "externalUsers": {
+    "lifecycleAction": "blockSignInAndDelete",
+    "daysUntilDeletedAfterBlocked": 1,
+    "productionDaysUntilDeleted": 30,
+    "partnerDomain": "kestrel-logistics.example"
+  },
+  "catalogs": [
+    { "name": "CAT-Finance", "description": "Finance-owned access: expense audit, Finance Confluence space.", "owner": "kwame.asante@danotechinc.onmicrosoft.com",
+      "packageManagers": ["rachel.okafor@danotechinc.onmicrosoft.com"], "externallyVisible": false, "builtIn": "portal" },
+    { "name": "CAT-Engineering", "description": "Engineering and production access: repository admin, production read.", "owner": "valeria.mendoza@danotechinc.onmicrosoft.com",
+      "packageManagers": ["carlos.gutierrez@danotechinc.onmicrosoft.com"], "externallyVisible": false },
+    { "name": "CAT-Sales", "description": "Sales systems access for staff outside sales roles.", "owner": "marcus.thompson@danotechinc.onmicrosoft.com",
+      "packageManagers": ["fernanda.castillo@danotechinc.onmicrosoft.com"], "externallyVisible": false },
+    { "name": "CAT-Partners", "description": "Access for partner organisations' staff (B2B guests).", "owner": "lucia.herrera@danotechinc.onmicrosoft.com",
+      "packageManagers": [], "externallyVisible": true }
+  ],
+  "packages": [
+    {
+      "key": "AP-EXP-AUDIT", "displayName": "Expense audit access", "catalog": "CAT-Finance", "modelRole": "RQ-EXP-AUDITOR",
+      "group": "GRP-AP-EXP-AUDITOR", "groupOwner": "rachel.okafor@danotechinc.onmicrosoft.com", "sensitivity": "Medium",
+      "description": "Read-only access to every claim and the activity log in Danotech Expenses, for an audit or investigation.",
+      "requestors": { "type": "groups", "groups": ["GRP-DYN-ALL-Employees"] },
+      "approvalStages": [
+        { "approver": "manager", "fallback": "rachel.okafor@danotechinc.onmicrosoft.com" },
+        { "approver": "rachel.okafor@danotechinc.onmicrosoft.com", "fallback": "kwame.asante@danotechinc.onmicrosoft.com" }
+      ],
+      "expiry": "P14D", "productionExpiry": "P30D", "incompatibleGroups": [], "question": null, "builtIn": "portal"
+    },
+    {
+      "key": "AP-FIN-SPACE", "displayName": "Finance Confluence space (non-Finance staff)", "catalog": "CAT-Finance", "modelRole": "RQ-CONF-SPACE-FIN",
+      "group": "GRP-AP-CONF-SPACE-FIN", "groupOwner": "kwame.asante@danotechinc.onmicrosoft.com", "sensitivity": "Medium",
+      "description": "Read access to the Finance department space, for example Sales Operations planning commissions.",
+      "requestors": { "type": "groups", "groups": ["GRP-DYN-ALL-Employees"] },
+      "approvalStages": [ { "approver": "kwame.asante@danotechinc.onmicrosoft.com", "fallback": "rachel.okafor@danotechinc.onmicrosoft.com" } ],
+      "expiry": "P14D", "productionExpiry": "P180D", "incompatibleGroups": [], "question": null
+    },
+    {
+      "key": "AP-GH-REPO-ADMIN", "displayName": "GitHub repository admin (8 hours)", "catalog": "CAT-Engineering", "modelRole": "RQ-GH-REPO-ADMIN",
+      "group": "GRP-AP-GH-REPO-ADMIN", "groupOwner": "carlos.gutierrez@danotechinc.onmicrosoft.com", "sensitivity": "High",
+      "description": "Admin on product repositories for a planned change (branch protection, settings). Not available to anyone who can deploy to production (SOD-02).",
+      "requestors": { "type": "groups", "groups": ["GRP-DYN-ALL-Employees"] },
+      "approvalStages": [ { "approver": "carlos.gutierrez@danotechinc.onmicrosoft.com", "fallback": "valeria.mendoza@danotechinc.onmicrosoft.com" } ],
+      "expiry": "PT8H", "productionExpiry": "PT8H", "incompatibleGroups": ["GRP-DYN-JOB-ENG-PLATFORM"],
+      "question": "Repository and change ticket (for example: payments-api, CHG-1234)"
+    },
+    {
+      "key": "AP-AZ-PROD-READER", "displayName": "Production read access (1 day)", "catalog": "CAT-Engineering", "modelRole": "RQ-AZ-PROD-READER",
+      "group": "GRP-AP-AZ-PROD-READER", "groupOwner": "babatunde.bakare@danotechinc.onmicrosoft.com", "sensitivity": "Medium",
+      "description": "Reader on production Azure resources while investigating an incident. The Azure role assignment for this group is made in Phase 09.",
+      "requestors": { "type": "groups", "groups": ["GRP-DYN-ALL-Employees"] },
+      "approvalStages": [ { "approver": "babatunde.bakare@danotechinc.onmicrosoft.com", "fallback": "chukwuemeka.eze@danotechinc.onmicrosoft.com" } ],
+      "expiry": "P1D", "productionExpiry": "P1D", "incompatibleGroups": [], "question": "Incident or ticket number"
+    },
+    {
+      "key": "AP-SF-READONLY", "displayName": "Salesforce read-only reporting", "catalog": "CAT-Sales", "modelRole": "RQ-SF-READONLY",
+      "group": "GRP-AP-SF-READONLY", "groupOwner": "fernanda.castillo@danotechinc.onmicrosoft.com", "sensitivity": "Medium",
+      "description": "Read-only Salesforce reports and dashboards. In the lab the group isn't assigned to Salesforce (Developer Edition licences); the production design maps it to the Read Only profile.",
+      "requestors": { "type": "groups", "groups": ["GRP-DYN-ALL-Employees"] },
+      "approvalStages": [ { "approver": "fernanda.castillo@danotechinc.onmicrosoft.com", "fallback": "marcus.thompson@danotechinc.onmicrosoft.com" } ],
+      "expiry": "P14D", "productionExpiry": "P90D", "incompatibleGroups": [], "question": null
+    },
+    {
+      "key": "AP-KESTREL-PORTAL", "displayName": "Kestrel Logistics: partner portal", "catalog": "CAT-Partners", "modelRole": null,
+      "group": "GRP-AP-KESTREL-PARTNERS", "groupOwner": "lucia.herrera@danotechinc.onmicrosoft.com", "sensitivity": "Medium",
+      "description": "Partner portal access for Kestrel Logistics staff, who sign in with their own Okta account. Sponsor: Lucía Herrera.",
+      "requestors": { "type": "connectedOrganization", "connectedOrganization": "Kestrel Logistics" },
+      "approvalStages": [ { "approver": "lucia.herrera@danotechinc.onmicrosoft.com", "fallback": "chukwuemeka.eze@danotechinc.onmicrosoft.com" } ],
+      "expiry": "P14D", "productionExpiry": "P90D", "incompatibleGroups": [], "question": "Which Kestrel team and shipment programme are you working on?"
+    }
+  ]
+}
