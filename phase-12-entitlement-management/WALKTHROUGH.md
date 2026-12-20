@@ -100,7 +100,7 @@ These groups must only ever get members through an approved package. Owners *can
 
 **Why:** Your Okta org from Phase 08 now also plays **Kestrel's** identity provider. Kestrel staff authenticate there; DanotechInc only trusts the result.
 
-1. Okta Admin Console → **Directory → People → Add person**: Akua Frimpong, username and primary email `akua.frimpong@kestrel-logistics.example`, **Password: Set by admin**, untick *User must change password on first login* → **Save**.
+1. Okta Admin Console → **Directory → People → Add person**: Akua Frimpong, username and primary email `akua.frimpong@kestrel-logistics.com`, **Password: Set by admin**, untick *User must change password on first login* → **Save**.
 2. **Applications → Create App Integration → SAML 2.0** → name `DanotechInc (Microsoft Entra B2B)`:
 
    | Setting | Value |
@@ -109,7 +109,7 @@ These groups must only ever get members through an approved package. Owners *can
    | Audience URI (SP Entity ID) | `urn:federation:MicrosoftOnline` |
    | Name ID format | EmailAddress |
    | Application username | Email |
-   | Attribute statement | Name `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`, format URI Reference, value `user.email` |
+   | Attribute statement | Name `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`, format URI Reference, value `user.profile.email` |
 
 3. **Assignments** → assign Akua.
 4. **Sign On** tab → download the **IdP metadata** XML.
@@ -125,13 +125,13 @@ This needs the **External Identity Provider Administrator** role, which isn't in
 **Entra ID → External Identities → All identity providers → Custom → Add new → SAML/WS-Fed**:
 - **Display name:** `Kestrel Logistics (Okta)`
 - **Identity provider protocol:** SAML
-- **Domain name of federating IdP:** `kestrel-logistics.example`
+- **Domain name of federating IdP:** `Domainless` The lab uses domain less federation because .example domains can't have DNS and the lab makes use of an Okta trial account.
 - **Select a method for populating metadata:** *Parse metadata file* → upload Step 6's XML → **Parse** (fills issuer, passive authentication endpoint and certificate)
 - **Save**
 
 ## Step 8: Guest settings: who can be invited, and what happens when access ends
 
-1. **External Identities → External collaboration settings → Collaboration restrictions:** *Allow invitations only to the specified domains (most restrictive)* → add `kestrel-logistics.example` → **Save**.
+1. **External Identities → External collaboration settings → Collaboration restrictions:** *Allow invitations only to the specified domains (most restrictive)* → add `kestrel-logistics.com` → **Save**.
 2. **ID Governance → Entitlement management → Settings → Manage the lifecycle of external users:** *Block external user from signing in to this directory* **Yes**; *Remove external user* **Yes**; *Number of days before removing external user* **1** (production: 30) → **Save**.
 
 ## Step 9: Create the connected organization
@@ -140,7 +140,7 @@ This needs the **External Identity Provider Administrator** role, which isn't in
 
 **Entitlement management → Connected organizations → Add connected organization**:
 - **Name:** `Kestrel Logistics`; description *Logistics partner. Staff sign in with Kestrel's Okta.*
-- **Directory + domain → Add directory + domain** → `kestrel-logistics.example` → **Add**. It's listed with the SAML/WS-Fed identity source you created.
+- **Directory + domain → Add directory + domain** → `kestrel-logistics.com` → **Add**. It's listed with the SAML/WS-Fed identity source you created.
 - **Sponsors → Internal sponsors:** Lucía Herrera
 - **Create.** State: *Configured*.
 
