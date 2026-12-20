@@ -54,7 +54,7 @@ foreach ($c in $design.catalogs) {
     }
     $catalogIds[$c.name] = $cat.id
     $existingRoles = (Invoke-MgGraphRequest -Method GET -Uri "v1.0/roleManagement/entitlementManagement/roleAssignments?`$filter=appScopeId eq '/AccessPackageCatalog/$($cat.id)'").value
-    $wanted = @(@{ upn = $c.owner; role = 'Catalog owner' }) + @($c.packageManagers | ForEach-Object { @{ upn = $_; role = 'Access package manager' } })
+    $wanted = @(@{ upn = $c.owner; role = 'Catalog owner' }) + @($c.packageManagers | ForEach-Object { @{ upn = $_; role = 'AccessPackages manager' } })
     foreach ($w in $wanted) {
         $uid = Get-UserId $w.upn; $rid = $catRoles[$w.role]
         if (-not $rid) { throw "Catalog role '$($w.role)' not found. Available: $($catRoles.Keys -join ', ')" }
