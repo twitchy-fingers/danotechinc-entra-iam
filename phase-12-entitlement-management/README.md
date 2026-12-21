@@ -7,7 +7,7 @@ Birthright access is now automatic: Phases 04 and 05 give everyone exactly what 
 - Ananya Khan in Operations is investigating vendor spend and needs to read every expense claim for two weeks.
 - Valeria Morales needs admin on a GitHub repository for one afternoon to change branch protection.
 - Marcus Washington in Sales Operations needs the Finance Confluence space to plan commissions.
-- Kestrel Logistics, the partner that federates with DanotechInc's Okta integration in Phase 08, needs its own staff in DanotechInc's partner portal.
+- Kestrel Logistics, a key partner (Phase 08), needs its own staff in DanotechInc's partner portal.
 
 Today those requests arrive by chat, get granted by whoever has the rights, and never expire. That's how access creeps back after the role model removed it. The Phase 03 model already named five **requestable** roles for exactly this; now they become self-service **access packages**: requested, approved by the people who own the resource, time-limited, and blocked when they'd break separation of duties.
 
@@ -18,7 +18,7 @@ Today those requests arrive by chat, get granted by whoever has the rights, and 
 3. **Everything expires.** No "temporary" access that lasts forever.
 4. **Separation of duties enforced at request time:** someone who can deploy to production can't even request repository admin (SOD-02).
 5. **Employees only** for requestable access (policy AC-06): contractors and interns never see these packages.
-6. **Governed partner access:** Kestrel staff sign in with their **own Okta account**, get access only through an approved package, and are blocked and deleted when it ends.
+6. **Governed partner access:** Kestrel staff sign in as guests with an **email one-time passcode** (no DanotechInc password), get access only through an approved package, and are blocked and deleted when it ends.
 7. **Delegation:** business owners run their own catalogs; IAM doesn't approve everything.
 
 ## Architecture
@@ -89,41 +89,44 @@ Why two stages: the manager knows *whether the work is real*; the resource owner
 
 Phase 03's simulation found seven DevOps and SRE engineers who hold production deploy rights and could request repository admin, which would let them bypass code review and ship their own change (SOD-02). AP-GH-REPO-ADMIN is **incompatible** with `GRP-DYN-JOB-ENG-PLATFORM`: a member of that group who tries to request it is refused immediately, before any approver sees it.
 
-### Partner access: three identity systems, one chain
+### Partner access: one-time passcode, governed by a package
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant A as Akua Frimpong (Kestrel)
+    participant MB as Akua's mailbox
     participant MA as DanotechInc My Access
     participant E as Entra ID (DanotechInc)
-    participant OK as Okta (Kestrel's IdP)
     participant L as Lucía Herrera (sponsor)
     participant KC as Keycloak partner portal
-    A->>MA: Opens the package link, enters akua@kestrel-logistics.example
-    MA->>E: Sign-in
-    E->>OK: Domain is federated: SAML request to Okta
-    OK->>A: Kestrel's own sign-in
-    OK->>E: SAML assertion (email)
+    A->>MA: Opens the package link, enters her Kestrel email
+    MA->>E: Sign-in: domain is a connected organization, not an Entra tenant
+    E->>MB: One-time passcode
+    A->>E: Enters the code
     E->>MA: Signed in (not yet a guest)
     A->>MA: Request "Kestrel partner portal" + justification
     MA->>L: Approve?
     L->>MA: Approve
-    MA->>E: Create guest account; add to GRP-AP-KESTREL-PARTNERS
+    MA->>E: Create guest account, add to GRP-AP-KESTREL-PARTNERS
     A->>KC: Partner portal → "Sign in with DanotechInc (Entra ID)"
     KC->>E: OIDC (Phase 08 broker)
-    E->>OK: Federated again
-    E->>KC: ID token, roles = [Portal.Partner] (+ MFA, CA300)
+    E->>MB: New one-time passcode
+    E->>A: MFA (CA300): Authenticator registered in DanotechInc
+    E->>KC: ID token, roles = [Portal.Partner]
     Note over MA,E: Assignment ends (expiry or Phase 13 review) → guest blocked → deleted 1 day later
 ```
 
 | Piece | Why |
 |---|---|
-| **SAML/WS-Fed IdP federation** for `kestrel-logistics.example` | Kestrel staff use Kestrel's credentials; DanotechInc never stores a password for them, and when Kestrel disables someone in Okta, they can't sign in here either |
-| **Connected organization** "Kestrel Logistics" | Only users from that domain can request the partner package; nobody else on the internet sees it |
-| **Collaboration restrictions:** allow only `kestrel-logistics.example` | No other domains can be brought in as guests, even by mistake |
+| **Email one-time passcode** | Kestrel has no identity provider to federate with. Whoever can read the Kestrel mailbox can sign in; DanotechInc never stores a password for them, and when Kestrel closes the mailbox, sign-in stops |
+| **Connected organization** "Kestrel Logistics" (Kestrel's email domain) | Only users from that domain can request the partner package; nobody else on the internet sees it |
+| **Collaboration restrictions:** allow only that domain | No other domains can be brought in as guests, even by mistake |
 | **External user lifecycle:** block, then delete 1 day later (production 30) | A partner whose last assignment ends can't sign in, and disappears from the directory: no orphan guests |
-| **CA300** (Phase 07) | Guests must complete MFA in DanotechInc. MFA from a SAML partner can't be trusted the way an Entra tenant's can |
+| **CA300** (Phase 07) | Guests must complete MFA in DanotechInc. A code sent to a mailbox is one factor, and the mailbox's own security isn't DanotechInc's to judge |
+
+**Lab note:** in the lab Akua's address is a plus-address on a mailbox you own (for example `yourname+akua@gmail.com`). With `gmail.com` as the partner domain, any Gmail user could *request* the package, and only Lucía's approval stops them. If you have email on a domain you own, use it instead: then the domain limits really mean something, as they would with Kestrel's real domain. The earlier design federated Kestrel's Okta through SAML; it couldn't be completed with the lab's Okta org, so ADR-0015 records the change.
+
 | **CA003** updated | Guests can't get a Temporary Access Pass, so CA003 now excludes them; they register MFA at first sign-in, under CA300 |
 
 ### Joining up with the lifecycle
@@ -132,12 +135,12 @@ Phase 04's leaver workflow **WF-04** gains two tasks: *Cancel all pending access
 
 ## Portal vs script ([ADR-0010](../docs/adr/0010-portal-and-script-balance.md))
 
-| Built by hand (Entra admin center, Okta, Keycloak) | Scripted |
+| Built by hand (Entra admin center, Keycloak) | Scripted |
 |---|---|
 | `GRP-DYN-ALL-Employees` (requestor scope) | 6 resource groups (`01`), checks the employees group |
 | `CAT-Finance` and its role delegation | 3 catalogs and their delegation (`02`) |
 | `AP-EXP-AUDIT` with two-stage approval | 5 packages, policies and SoD incompatibility (`02`); checks yours |
-| Okta SAML app, Entra SAML IdP federation, collaboration restrictions, external user lifecycle, connected organization | Control test EM-01 to EM-08 (`03`) |
+| One-time passcode check, collaboration restrictions, external user lifecycle, connected organization | Control test EM-01 to EM-08 (`03`) |
 | Every request and approval (My Access) | Evidence (`04`) |
 | WF-04 tasks, Keycloak role and mapper | Checked by the Phase 04 and Phase 08 scripts |
 
@@ -160,7 +163,7 @@ Phase 04's leaver workflow **WF-04** gains two tasks: *Cancel all pending access
 | SoD enforced at request time (AC-11, AC-13) | EM-04; Carlos Castillo's refused request |
 | Contractors and interns can't request High access (AC-06) | EM-06; Musa Afolabi sees no packages |
 | No access granted outside the process | EM-05 |
-| Partner identities federated, sponsored, time-limited, removed | Guest lifecycle; EM-07, EM-08; Akua's sign-in through Okta |
+| Partner identities sponsored, MFA-protected, time-limited, removed | Guest lifecycle; EM-07, EM-08; Akua's one-time passcode sign-in and MFA |
 | Leavers lose requested access on their last day | WF-04 task results |
 
 **Walkthrough:** [WALKTHROUGH.md](WALKTHROUGH.md) · **Decision record:** [ADR-0015](../docs/adr/0015-entitlement-management-design.md)
