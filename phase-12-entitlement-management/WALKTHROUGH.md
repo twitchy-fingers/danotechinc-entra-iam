@@ -1,6 +1,6 @@
 # Phase 12 Walkthrough: Entitlement Management
 
-**Goal:** Turn the five requestable roles from Phase 03 into self-service access packages with approval, expiry and separation of duties; federate a partner's Okta so its staff can request access as governed guests; and connect it all to the joiner-mover-leaver lifecycle.
+**Goal:** Turn the five requestable roles from Phase 03 into self-service access packages with approval, expiry and separation of duties; let a partner's staff request access as governed guests who sign in with an email one-time passcode; and connect it all to the joiner-mover-leaver lifecycle.
 
 **When:** 9–12 December 2026. Assignments made here are reviewed in Phase 13 (14–16 December).
 **Time:** About 6 hours.
@@ -8,16 +8,17 @@
 
 ## Prerequisites
 
-- Phases 04–08 complete. The Phase 08 Okta org and Keycloak broker are reused.
+- Phases 04–08 complete. The Phase 08 Keycloak broker is reused.
+- A mailbox you can read for Akua Frimpong's partner address (a Gmail plus-address works; see Part B).
 - The HR feed is current (Step 1).
 - **The Danotech Expenses client secret is still valid.** It was created for 30 days in Phase 05 (around 10–11 November), so it expires around now. If the app's sign-in fails with an invalid client secret error, rotate it first with runbook [RB-02](../phase-15-identity-operations/runbooks/RB-02-credential-rotation.md).
 
-Scripts run from `phase-12-entitlement-management\scripts\powershell\` as `adm.kofi.owusu` with **Identity Governance Administrator** activated. Step 7 needs Global Administrator (see the note there). Portal menu names shift between releases; use the search box if a path doesn't match.
+Scripts run from `phase-12-entitlement-management\scripts\powershell\` as `adm.kofi.owusu` with **Identity Governance Administrator** activated. Steps 6–7 need Global Administrator (see the note there). Portal menu names shift between releases; use the search box if a path doesn't match.
 
 | Part | Steps | What |
 |---|---|---|
 | A | 1–5 | Catch up HR; employees group; resource groups; first catalog and package by hand |
-| B | 6–9 | Partner federation: Okta SAML app, Entra IdP federation, guest settings, connected organization |
+| B | 6–9 | Partner guests: one-time passcode, guest settings, connected organization |
 | C | 10–11 | Build the rest by script; connect packages to apps and the lifecycle |
 | D | 12–17 | Live requests: two-stage approval, short expiry, SoD block, contractor, partner guest |
 | E | 18 | Control test and evidence |
@@ -94,55 +95,49 @@ These groups must only ever get members through an approved package. Owners *can
 
 ---
 
-# Part B: Partner federation (Kestrel Logistics)
+# Part B: Partner guests (Kestrel Logistics)
 
-## Step 6: Kestrel's side: a SAML app in Okta and a partner user
+Kestrel Logistics has no identity provider DanotechInc federates with, so its staff come in as **B2B guests who sign in with an email one-time passcode**: Entra ID emails a code to their work address each time. They still never get a DanotechInc password, and the access package decides what they get and for how long.
 
-**Why:** Your Okta org from Phase 08 now also plays **Kestrel's** identity provider. Kestrel staff authenticate there; DanotechInc only trusts the result.
+**In the lab**, Akua Frimpong's "Kestrel" address is a plus-address on a mailbox you own, for example `yourname+akua@gmail.com`. Gmail delivers it to `yourname@gmail.com`, and Entra ID treats it as a separate person. Put the address in `config/entitlement-design.json` → `externalUsers.partnerGuestEmail`, and its domain in `partnerDomain`.
 
-1. Okta Admin Console → **Directory → People → Add person**: Akua Frimpong, username and primary email `akua.frimpong@kestrel-logistics.example`, **Password: Set by admin**, untick *User must change password on first login* → **Save**.
-2. **Applications → Create App Integration → SAML 2.0** → name `DanotechInc (Microsoft Entra B2B)`:
+> **If you have email on a domain you own** (for example `danielopara.dev`), use that domain instead of `gmail.com`. The connected organization and the invitation allow-list then admit only that domain, which is exactly how production works with Kestrel's real domain. With `gmail.com`, *any* Gmail user could request the package, and only Lucía's approval stops them: acceptable for a lab, recorded as a lab gap.
 
-   | Setting | Value |
-   |---|---|
-   | Single sign-on URL | `https://login.microsoftonline.com/login.srf` (tick *Use this for Recipient URL and Destination URL*) |
-   | Audience URI (SP Entity ID) | `urn:federation:MicrosoftOnline` |
-   | Name ID format | EmailAddress |
-   | Application username | Email |
-   | Attribute statement | Name `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`, format URI Reference, value `user.profile.email` |
+If you started the earlier Okta version of this part, remove what you created first: **External Identities → All identity providers → Custom** → delete *Kestrel Logistics (Okta)*; delete any *Kestrel Logistics* connected organization; in Okta, delete the *DanotechInc (Microsoft Entra B2B)* app and Akua's Okta user.
 
-3. **Assignments** → assign Akua.
-4. **Sign On** tab → download the **IdP metadata** XML.
+## Step 6: Make sure one-time passcodes are on
 
-`.example` is a domain reserved for documentation: nobody can ever own or verify it, so it can't clash with a real organisation.
+**Why:** a guest whose email isn't a Microsoft Entra or Microsoft account needs some way to prove they own the address. The one-time passcode is that way: whoever can read the mailbox can sign in, so the security of the guest's mailbox becomes the security of their access (that's why CA300 still adds MFA on top).
 
-## Step 7: Trust Kestrel's Okta in Entra ID
+As `adm.daniel.opara` with **Global Administrator** activated (approval by Oliver Hughes, passkey step-up). External Identities settings need a role the Phase 06 model doesn't have, so record the one-off in your PR.
 
-**Why:** SAML/WS-Fed identity provider federation tells Entra ID: *anyone whose email is at `kestrel-logistics.example` authenticates at Kestrel's Okta*. When Kestrel disables Akua in Okta, she can't sign in to DanotechInc either.
+**Entra ID → External Identities → All identity providers → Built-in → Email one-time passcode** → **Yes** (enabled) → **Save**. It's on by default in new tenants; check it rather than assume.
 
-This needs the **External Identity Provider Administrator** role, which isn't in the Phase 06 design. For this one-off, activate **Global Administrator** as `adm.daniel.opara`: approval by Oliver Hughes, plus the passkey step-up (`c1`) from Phase 07. Note the gap in your PR; the least-privileged role belongs in the role model.
+## Step 7: Limit who can be a guest, and what happens when access ends
 
-**Entra ID → External Identities → All identity providers → Custom → Add new → SAML/WS-Fed**:
-- **Display name:** `Kestrel Logistics (Okta)`
-- **Identity provider protocol:** SAML
-- **Domain name of federating IdP:** `kestrel-logistics.example` Note: I created a domain for this and parsed: DirectFedUrl=<Passive authentication endpoint>
-- **Select a method for populating metadata:** *Parse metadata file* → upload Step 6's XML → **Parse** (fills issuer, passive authentication endpoint and certificate)
-- **Save**
+1. **External Identities → External collaboration settings → Collaboration restrictions:** *Allow invitations only to the specified domains (most restrictive)* → add your `partnerDomain` (for example `gmail.com`) → **Save**.
+2. Same page, **Guest invite settings:** *Only users assigned to specific admin roles can invite guest users*. Guests arrive through the access package (Step 17), not through ad-hoc invitations.
+3. **ID Governance → Entitlement management → Settings → Manage the lifecycle of external users:** *Block external user from signing in to this directory* **Yes**; *Remove external user* **Yes**; *Number of days before removing external user* **1** (production: 30) → **Save**.
 
-## Step 8: Guest settings: who can be invited, and what happens when access ends
+## Step 8: Create the connected organization
 
-1. **External Identities → External collaboration settings → Collaboration restrictions:** *Allow invitations only to the specified domains (most restrictive)* → add `kestrel-logistics.example` → **Save**.
-2. **ID Governance → Entitlement management → Settings → Manage the lifecycle of external users:** *Block external user from signing in to this directory* **Yes**; *Remove external user* **Yes**; *Number of days before removing external user* **1** (production: 30) → **Save**.
-
-## Step 9: Create the connected organization
-
-**Why:** A connected organization is the set of external users allowed to request a package. Without one, the package would have to be open to *all* external users.
+**Why:** a connected organization is the set of external users allowed to request a package. Without one, the package would have to be open to *all* external users.
 
 **Entitlement management → Connected organizations → Add connected organization**:
-- **Name:** `Kestrel Logistics`; description *Logistics partner. Staff sign in with Kestrel's Okta.*
-- **Directory + domain → Add directory + domain** → `kestrel-logistics.example` → **Add**. It's listed with the SAML/WS-Fed identity source you created.
+- **Name:** `Kestrel Logistics`; description *Logistics partner. Staff sign in as guests with an email one-time passcode.*
+- **Directory + domain → Add directory + domain** → your `partnerDomain` → **Add**. The identity source shows as **Email one-time passcode** (or *Other*).
 - **Sponsors → Internal sponsors:** Lucía Herrera
 - **Create.** State: *Configured*.
+
+## Step 9: Check before building the package
+
+Nothing to sign in to yet: Akua becomes a guest only when she requests the package in Step 17. Just confirm three things on screen:
+
+| Where | Expected |
+|---|---|
+| **All identity providers** | Email one-time passcode: enabled; no custom SAML provider for Kestrel |
+| **External collaboration settings** | Only your `partnerDomain` allowed |
+| **Connected organizations** | Kestrel Logistics, *Configured*, sponsor Lucía |
 
 ---
 
@@ -235,13 +230,13 @@ Use a separate private window (or browser profile) per person. My Access is at <
 ## Step 17: A partner guest, end to end: Akua Frimpong
 
 1. In the portal, open **AP-KESTREL-PORTAL → Overview** and copy the **My Access portal link**.
-2. New private window → open the link → enter `akua.frimpong@kestrel-logistics.example`. **Expected:** you're redirected to **Okta**. Sign in with Akua's Okta password.
-3. Back in DanotechInc's My Access → **Request**, justification *Q1 shipment programme coordination*, answer the question → **Submit**.
+2. New private window → open the link → enter Akua's address (`partnerGuestEmail`). **Expected:** Entra ID says it will send a code. Open your mailbox: an email from *Microsoft on behalf of DanotechInc* with an 8-digit code. Enter it.
+3. You're in DanotechInc's My Access as an external user (not yet a guest). **Request**, justification *Q1 shipment programme coordination*, answer the question → **Submit**.
 4. **Lucía Herrera** approves.
-5. **Users** in the Entra admin center now lists Akua as a **Guest**, **Identities:** `kestrel-logistics.example` (federated).
-6. **Partner portal:** <http://localhost:8080/realms/danotech-partners/account> → *Sign in with DanotechInc (Entra ID)* → enter Akua's email → Okta → back to Entra ID, which asks her to **register MFA** (CA300). Register Microsoft Authenticator. Keycloak opens; in the admin console her user has role `partner-user`.
+5. **Users** in the Entra admin center now lists Akua as a **Guest**, **Identities:** *mail* (one-time passcode), **Creation type:** *Invitation*, created by entitlement management. Set her **Display name** to `Akua Frimpong (Kestrel)` so reviewers in Phase 13 know who she is.
+6. **Partner portal:** <http://localhost:8080/realms/danotech-partners/account> → *Sign in with DanotechInc (Entra ID)* → enter Akua's address → **a new one-time code by email** → Entra ID asks her to **register MFA** (CA300). Register Microsoft Authenticator. Keycloak opens; in the admin console her user has role `partner-user`.
 
-Akua is now a three-system chain: Okta proves who she is, Entra ID decides what she may access (and for how long), and Keycloak runs the portal. Phase 13 ends her access through a review.
+Akua is now a three-part chain: her mailbox proves who she is, Entra ID decides what she may access (and for how long, with MFA on top), and Keycloak runs the portal. Phase 13 ends her access through a review.
 
 ---
 
@@ -259,7 +254,7 @@ Akua is now a three-system chain: Okta proves who she is, Entra ID decides what 
 
 **Exercise: bypass the process.** Add Niamh Jones to `GRP-AP-EXP-AUDITOR` directly in the portal and rerun the test: **EM-05** reports she's in the group without a package assignment. Remove her again.
 
-`evidence\` should contain `…-access-requests.csv`, `…-access-approvals.csv` (Jamal and Rachel's stage decisions with justifications), `…-access-assignments.csv` and `…-entitlement-test.csv`, plus screenshots: the two-stage policy, the SoD refusal, Musa's empty My Access, Akua's Okta redirect and guest identity, and WF-04's new tasks.
+`evidence\` should contain `…-access-requests.csv`, `…-access-approvals.csv` (Jamal and Rachel's stage decisions with justifications), `…-access-assignments.csv` and `…-entitlement-test.csv`, plus screenshots: the two-stage policy, the SoD refusal, Musa's empty My Access, Akua's one-time passcode email and guest identity, and WF-04's new tasks.
 
 **After 19 December:** run `../../../phase-04-jml-lifecycle/scripts/powershell/07-Get-JmlEvidence.ps1`. WF-04's results for the three interns show the two new access package tasks running (with nothing to remove, as interns can't request packages).
 
@@ -270,11 +265,11 @@ Commit and open a PR to **Phase 12 Entitlement management**. It changes Phase 04
 - [ ] HR feed caught up; Edem Tetteh disabled
 - [ ] `GRP-DYN-ALL-Employees` built in the portal; count matches HR (179 on 9 Dec)
 - [ ] CAT-Finance and AP-EXP-AUDIT built in the portal; script reports *matches design*
-- [ ] Okta SAML app, Entra IdP federation, collaboration allowlist, external user lifecycle, connected organization
+- [ ] One-time passcode on, collaboration allow-list, guest invite restrictions, external user lifecycle, connected organization
 - [ ] 4 catalogs, 6 packages, SoD incompatibility on repo admin
 - [ ] Expenses, Keycloak, WF-04 and CA003 connected and verified by their scripts
 - [ ] Two-stage approval delivered; repo admin expired after 8 hours; SoD refusal; contractor sees nothing
-- [ ] Akua signed in through Okta, approved by Lucía, reached the partner portal
+- [ ] Akua signed in with a one-time passcode, approved by Lucía, reached the partner portal with MFA
 - [ ] Control test passes; bypass exercise detected; evidence exported
 
 ## Troubleshooting
@@ -287,9 +282,10 @@ Commit and open a PR to **Phase 12 Entitlement management**. It changes Phase 04
 | `GRP-DYN-ALL-Employees` count wrong | Wrong employee-type attribute | Use the same attribute and value as your working Phase 05 rules |
 | A requester doesn't see a package | Not in the requestor group, or **Enable new requests** is off | Check the policy's requestors; group processing time |
 | Request stuck *Pending approval* | Approver's email went nowhere | Approver opens My Access → **Approvals** directly |
-| IdP federation: *domain is verified* / not accepted | The domain is verified somewhere, or the portal rejects the name | `.example` can't be verified by anyone; if your tenant rejects it, use another domain you control that isn't verified in any tenant |
-| Akua isn't redirected to Okta | Federation not saved, or she used the generic sign-in | Use the package's My Access link; check **All identity providers → Custom** |
-| Okta sign-in succeeds, Entra says *AADSTS50107* or similar | Issuer, audience or certificate mismatch | Re-upload the metadata; audience must be `urn:federation:MicrosoftOnline` with the `login.srf` URL |
+| Connected organization won't accept your `partnerDomain` | The portal refuses consumer domains in some tenants | Use a domain you own with email (best), or change AP-KESTREL-PORTAL's policy to **All users (all connected organizations + any new external users)**: the collaboration allow-list and Lucía's approval still limit it. The control test then reports EM-03 for that package: record it as a lab exception |
+| No code email arrives | Spam folder, or one-time passcode off | Check spam; Step 6 |
+| Akua gets a Microsoft account password prompt instead of a code | That address is already a Microsoft account | Use a different plus-address |
+| *AADSTS90072* or "account doesn't exist in tenant" | She used the generic sign-in instead of the package link before becoming a guest | Use the **My Access portal link** from the package |
 | Akua can't register MFA | CA003 still includes guests | Step 11.4 |
 | Keycloak shows no `partner-user` role | Mapper value case, or old session | Values are case-sensitive; sign out of Keycloak and back in |
 | WF-04 task name not found | Microsoft's task names differ | The Phase 04 script prints the available names; adjust the JSON |
