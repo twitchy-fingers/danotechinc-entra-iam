@@ -1,0 +1,25 @@
+{
+  "Name": "DanotechInc App Deployer",
+  "IsCustom": true,
+  "Description": "Deploy code to App Service web apps and restart them. Cannot read or change app settings (where secrets live), change networking or identity, delete apps, or grant access. Entitlement AZ-PROD-DEPLOY (Phase 03).",
+  "Actions": [
+    "Microsoft.Web/sites/read",
+    "Microsoft.Web/sites/publish/Action",
+    "Microsoft.Web/sites/restart/Action",
+    "Microsoft.Web/sites/start/Action",
+    "Microsoft.Web/sites/stop/Action",
+    "Microsoft.Web/sites/deployments/*",
+    "Microsoft.Web/sites/slots/read",
+    "Microsoft.Web/sites/slots/publish/Action",
+    "Microsoft.Web/serverfarms/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/read",
+    "Microsoft.Resources/deployments/read"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/{sub}/resourceGroups/rg-danotech-apps-prd-eus",
+    "/subscriptions/{sub}/resourceGroups/rg-danotech-apps-dev-eus"
+  ]
+}
