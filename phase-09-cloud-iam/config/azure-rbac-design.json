@@ -1,0 +1,164 @@
+{
+  "notes": "Phase 09 Azure access design. Every assignment is to a GROUP, never a person. Privileged roles (Owner, Log Analytics Contributor) are eligible through PIM for Azure resources and built before the P2 licence ends on 22 Dec 2026 (Part A). Everything else is plain Azure RBAC, which needs no Entra licence (Part B). Scopes use {sub} for the subscription ID.",
+  "location": "eastus",
+  "resourceGroups": [
+    {
+      "name": "rg-danotech-identity-prd-eus",
+      "environment": "prd",
+      "phase": "01",
+      "holds": "Log Analytics workspace log-danotech-identity-prd-eus",
+      "create": false
+    },
+    {
+      "name": "rg-danotech-apps-prd-eus",
+      "environment": "prd",
+      "phase": "05",
+      "holds": "Danotech Expenses App Service (F1) and its deployment identity",
+      "create": false
+    },
+    {
+      "name": "rg-danotech-apps-dev-eus",
+      "environment": "dev",
+      "phase": "09",
+      "holds": "Non-production sandbox for engineers. Empty: a resource group costs nothing",
+      "create": true
+    }
+  ],
+  "customRoles": [
+    {
+      "file": "roles/DanotechInc-App-Deployer.json",
+      "entitlement": "AZ-PROD-DEPLOY"
+    }
+  ],
+  "pimGroups": [
+    {
+      "name": "GRP-ROLE-PIM-AZ-OWNER",
+      "modelRole": "PR-AZ-OWNER",
+      "owner": "oliver.hughes@danotechinc.onmicrosoft.com",
+      "members": [
+        "adm.babatunde.bakare@danotechinc.onmicrosoft.com"
+      ],
+      "description": "Eligible for Owner on the DanotechInc subscription through PIM (approval required). Role-assignable so only Privileged Role Administrators can change membership."
+    },
+    {
+      "name": "GRP-ROLE-PIM-LOG-ADMIN",
+      "modelRole": "PR-LOG-ADMIN",
+      "owner": "oliver.hughes@danotechinc.onmicrosoft.com",
+      "members": [
+        "adm.priya.sharma@danotechinc.onmicrosoft.com"
+      ],
+      "description": "Eligible for Log Analytics Contributor on the identity log workspace through PIM (approval required). Role-assignable."
+    }
+  ],
+  "eligible": [
+    {
+      "key": "AZ-OWNER",
+      "group": "GRP-ROLE-PIM-AZ-OWNER",
+      "role": "Owner",
+      "scope": "/subscriptions/{sub}",
+      "builtIn": "portal",
+      "settings": {
+        "maxActivation": "PT2H",
+        "approval": true,
+        "approvers": [
+          "oliver.hughes@danotechinc.onmicrosoft.com",
+          "chukwuemeka.eze@danotechinc.onmicrosoft.com"
+        ],
+        "requireJustification": true,
+        "requireTicket": true,
+        "authenticationContext": "c1",
+        "eligibilityMax": "P180D"
+      }
+    },
+    {
+      "key": "AZ-LOG-CONTRIB",
+      "group": "GRP-ROLE-PIM-LOG-ADMIN",
+      "role": "Log Analytics Contributor",
+      "scope": "/subscriptions/{sub}/resourceGroups/rg-danotech-identity-prd-eus",
+      "builtIn": "script",
+      "settings": {
+        "maxActivation": "PT4H",
+        "approval": true,
+        "approvers": [
+          "oliver.hughes@danotechinc.onmicrosoft.com"
+        ],
+        "requireJustification": true,
+        "requireTicket": false,
+        "authenticationContext": null,
+        "eligibilityMax": "P180D"
+      }
+    }
+  ],
+  "assignments": [
+    {
+      "entitlement": "AZ-DEV-CONTRIB",
+      "role": "Contributor",
+      "scope": "/subscriptions/{sub}/resourceGroups/rg-danotech-apps-dev-eus",
+      "groups": [
+        "GRP-DYN-JOB-ENG-DEV",
+        "GRP-DYN-JOB-ENG-PLATFORM",
+        "GRP-DYN-JOB-ENG-DATA",
+        "GRP-DYN-JOB-IT-CLOUD"
+      ]
+    },
+    {
+      "entitlement": "AZ-PROD-READER",
+      "role": "Reader",
+      "scope": "/subscriptions/{sub}/resourceGroups/rg-danotech-apps-prd-eus",
+      "groups": [
+        "GRP-DYN-JOB-ENG-PLATFORM",
+        "GRP-DYN-JOB-IT-LEADER",
+        "GRP-DYN-JOB-IT-CLOUD",
+        "GRP-AP-AZ-PROD-READER"
+      ]
+    },
+    {
+      "entitlement": "AZ-PROD-DEPLOY",
+      "role": "DanotechInc App Deployer",
+      "scope": "/subscriptions/{sub}/resourceGroups/rg-danotech-apps-prd-eus",
+      "groups": [
+        "GRP-DYN-JOB-ENG-PLATFORM"
+      ]
+    },
+    {
+      "entitlement": "AZ-LOG-READER",
+      "role": "Log Analytics Reader",
+      "scope": "/subscriptions/{sub}/resourceGroups/rg-danotech-identity-prd-eus",
+      "groups": [
+        "GRP-DYN-JOB-IT-IAM",
+        "GRP-DYN-JOB-SEC-SOC",
+        "GRP-DYN-JOB-SEC-SOC-LIMITED",
+        "GRP-DYN-JOB-SEC-GRC"
+      ]
+    }
+  ],
+  "standingToRemove": [
+    {
+      "principal": "adm.daniel.opara@danotechinc.onmicrosoft.com",
+      "role": "Owner",
+      "scope": "/subscriptions/{sub}",
+      "why": "Phase 01 bootstrap. Daniel is Global Administrator (T0); also owning the subscription that holds the audit logs breaks SOD-04. Removed by adm.babatunde.bakare with an activated Owner role (walkthrough Step 8), which also proves the replacement works."
+    }
+  ],
+  "allowedDirectUserAssignments": [],
+  "privilegedRoles": [
+    "Owner",
+    "User Access Administrator",
+    "Role Based Access Control Administrator",
+    "Contributor",
+    "Log Analytics Contributor"
+  ],
+  "sod04TenantRoles": [
+    "Global Administrator",
+    "Privileged Role Administrator"
+  ],
+  "timeBoundExceptions": [
+    {
+      "group": "GRP-ROLE-PIM-AZ-OWNER",
+      "role": "Owner",
+      "scope": "/subscriptions/{sub}",
+      "until": "2027-01-21",
+      "why": "Runbook RB-04: from 22 Dec 2026 PIM can't activate (P2 ends), so the Owner group gets an ACTIVE assignment that ends on 21 Jan 2027, created in PIM before the licence lapses. The control test accepts it only while it has an end date before 'until'."
+    }
+  ]
+}
